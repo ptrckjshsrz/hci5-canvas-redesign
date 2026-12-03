@@ -146,7 +146,7 @@ const VIEWS = {
   all:        ["upcoming", "nodate", "completed"]
 };
 
-const state = { filter: "incomplete", course: "all", sel: "hci-m2", tab: "instructions" };
+const state = { filter: "incomplete", course: "all", sel: "hci-m2", tab: "instructions", viewer: false };
 
 // ---------- URL hash <-> state ----------
 function readHash() {
@@ -155,11 +155,13 @@ function readHash() {
   if (p.get("course")) state.course = p.get("course");
   if (p.has("sel")) state.sel = p.get("sel") || null;
   if (p.get("tab") === "rubric" || p.get("tab") === "instructions") state.tab = p.get("tab");
+  state.viewer = p.get("viewer") === "1";
 }
 function writeHash() {
   const p = new URLSearchParams({
     filter: state.filter, course: state.course, sel: state.sel || "", tab: state.tab
   });
+  if (state.viewer) p.set("viewer", "1");
   history.replaceState(null, "", "#" + p.toString());
 }
 
@@ -212,7 +214,10 @@ function renderBoard() {
 }
 
 function card(a) {
-  const b = el("button", "card" + (a.status === "completed" ? " done" : "") + (a.id === state.sel ? " sel" : ""));
+  // Wrapper holds two separate controls: the card itself (select) and, for
+  // undated work, a direct "View instructions" button (Milestone 5 change).
+  const wrap = el("div", "card" + (a.status === "completed" ? " done" : "") + (a.id === state.sel ? " sel" : ""));
+  const b = el("button", "card-main");
   b.type = "button";
   b.append(el("div", "t", a.course + " · " + a.title));
   if (a.status === "upcoming") b.append(el("div", "m", "Due " + a.dueShort + " · Pending"));
@@ -225,8 +230,66 @@ function card(a) {
   if (a.isNew) b.append(el("div", "tag new", "● New"));
   if (a.status === "completed") b.append(el("div", "tag done", "✓ Completed"));
   b.addEventListener("click", () => { state.sel = a.id; state.tab = "instructions"; render(); });
-  return b;
+  wrap.append(b);
+
+  // M5: one-click path from an undated card straight to its instructions.
+  if (a.status === "nodate") {
+    const v = el("button", "card-action", "View instructions →");
+    v.type = "button";
+    v.setAttribute("aria-label", "View instructions for " + a.course + " " + a.title);
+    v.addEventListener("click", () => {
+      state.sel = a.id; state.tab = "instructions"; state.viewer = true; render();
+    });
+    wrap.append(v);
+  }
+  return wrap;
 }
+
+// ---------- instructions viewer (M5) ----------
+function renderViewer() {
+  const root = document.getElementById("viewer");
+  root.innerHTML = "";
+  const a = ASSIGNMENTS.find(x => x.id === state.sel);
+  root.hidden = !(state.viewer && a);
+  if (root.hidden) return;
+
+  const box = el("div", "viewer-box");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "Instructions for " + a.course + " " + a.title);
+
+  const head = el("div", "viewer-head");
+  const titles = el("div");
+  titles.append(el("div", "k", "INSTRUCTIONS.PDF"));
+  titles.append(el("div", "ptitle", a.course + " · " + a.title));
+  const close = el("button", "btn", "✕ Close");
+  close.type = "button";
+  close.addEventListener("click", closeViewer);
+  head.append(titles, close);
+
+  const meta = el("div", "viewer-meta");
+  meta.append(el("div", null, "Due: " + (a.status === "nodate" ? "No date listed in Canvas" : a.due)));
+  meta.append(el("div", null, "Found in: " + a.path));
+  meta.append(el("div", null, "Submit: " + a.submit));
+
+  const doc = el("div", "viewer-doc");
+  doc.append(el("div", "doc-h", a.instructions[0]));
+  a.instructions.slice(1).forEach(t => doc.append(el("p", null, t)));
+
+  const foot = el("div", "viewer-foot");
+  const rub = el("button", "btn", "See rubric");
+  rub.type = "button";
+  rub.addEventListener("click", () => { state.tab = "rubric"; closeViewer(); });
+  const canvas = el("a", "btn dark", "Open in Canvas to submit");
+  canvas.href = "#";
+  canvas.addEventListener("click", e => e.preventDefault());
+  foot.append(rub, canvas);
+
+  box.append(head, meta, doc, foot);
+  root.append(box);
+  close.focus();
+}
+function closeViewer() { state.viewer = false; render(); }
 
 // ---------- details panel ----------
 function renderPanel() {
@@ -316,12 +379,19 @@ function renderPanel() {
   panel.append(cta);
 }
 
-function render() { renderBoard(); renderPanel(); writeHash(); }
+function render() { renderBoard(); renderPanel(); renderViewer(); writeHash(); }
 
 // ---------- wiring ----------
 document.querySelectorAll("[data-filter]").forEach(b =>
   b.addEventListener("click", () => { state.filter = b.dataset.filter; render(); }));
 document.getElementById("course").addEventListener("change", e => { state.course = e.target.value; render(); });
+
+document.getElementById("viewer").addEventListener("click", e => {
+  if (e.target.id === "viewer") closeViewer();   // click on backdrop closes
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && state.viewer) closeViewer();
+});
 
 readHash();
 render();

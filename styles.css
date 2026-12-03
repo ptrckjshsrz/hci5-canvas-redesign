@@ -131,19 +131,41 @@ button, input, select { font-family: inherit; color: inherit; }
 
 .card {
   border: 2px solid #1a1a1a;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.card.sel { outline: 2px solid #1a1a1a; outline-offset: -5px; }
+.card.done { color: #444; }
+.card-main {
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: #fff;
+  background: transparent;
+  border: none;
   text-align: left;
   font-size: 13px;
   cursor: pointer;
   width: 100%;
 }
-.card:hover { background: #f7f7f7; }
-.card.sel { outline: 2px solid #1a1a1a; outline-offset: -5px; }
-.card.done { color: #444; }
+.card-main:hover { background: #f7f7f7; }
+
+/* M5: direct "View instructions" action on undated cards */
+.card-action {
+  min-height: 44px;
+  padding: 10px;
+  border: none;
+  border-top: 2px dashed #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.card-action:hover { background: #333; }
 .card .t { font-weight: 700; }
 .card .m { color: #444; }
 
@@ -235,3 +257,55 @@ a { color: #1a1a1a; }
 .cta.secondary { background: #fff; color: #1a1a1a; }
 
 .panel-empty { font-size: 13px; color: #444; margin-top: 40px; text-align: center; }
+
+/* ---------- M5: instructions viewer ---------- */
+.viewer[hidden] { display: none; }
+.viewer {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 26, 26, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.viewer-box {
+  width: 880px;
+  max-height: 860px;
+  background: #fff;
+  border: 2px solid #1a1a1a;
+  display: flex;
+  flex-direction: column;
+}
+.viewer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 2px solid #1a1a1a;
+  background: #f2f2f2;
+}
+.viewer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  border-bottom: 2px solid #1a1a1a;
+  font-size: 13px;
+}
+.viewer-doc {
+  padding: 24px 32px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-y: auto;
+  min-height: 360px;
+}
+.viewer-doc .doc-h { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+.viewer-doc p { margin: 0 0 12px; }
+.viewer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 2px solid #1a1a1a;
+}
+.btn.dark { background: #1a1a1a; color: #fff; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; }
